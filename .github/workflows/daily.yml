@@ -2,9 +2,6 @@
 name: Binance Daily Analysis
 
 on:
-  push:
-    branches:
-      - main
   schedule:
     - cron: "0 4,16 * * *"
   workflow_dispatch:
@@ -27,6 +24,21 @@ jobs:
 
       - name: Generate market report
         run: python scripts/scripts/daily_analysis.py
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download official Binance Square skill
+        run: |
+          git clone --depth 1 https://github.com/binance/binance-skills-hub.git
+
+      - name: Publish to Binance Square
+        env:
+          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
+        run: |
+          node binance-skills-hub/skills/binance/square-post/scripts/post-text.mjs --text "$(cat reports/square_post.md)"
 
       - name: Save report
         run: |
