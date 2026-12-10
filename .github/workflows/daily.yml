@@ -39,3 +39,4 @@ jobs:
             git commit -m "Update Binance market report"
             git push
           fi
+          
