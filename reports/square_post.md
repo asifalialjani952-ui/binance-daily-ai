@@ -1,11 +1,11 @@
 📊 BINANCE MARKET UPDATE
-Date: 2026-12-11 01:17 PKT
+Date: 2026-12-11 02:16 PKT
 
-BTCUSDT: 47581.36000000 USDT | 24h: -4.29% | Trend: Bearish
-ETHUSDT: 1472.79000000 USDT | 24h: -0.86% | Trend: Mixed / Sideways
-BNBUSDT: 444.66000000 USDT | 24h: -1.81% | Trend: Bearish
-SOLUSDT: 59.37000000 USDT | 24h: -3.13% | Trend: Bearish
-XRPUSDT: 0.79610000 USDT | 24h: -0.86% | Trend: Bearish
+BTCUSDT: 47389.78000000 USDT | 24h: -5.71% | Trend: Bearish
+ETHUSDT: 1463.62000000 USDT | 24h: -3.12% | Trend: Bearish
+BNBUSDT: 443.55000000 USDT | 24h: -2.81% | Trend: Bearish
+SOLUSDT: 58.86000000 USDT | 24h: -5.02% | Trend: Bearish
+XRPUSDT: 0.78920000 USDT | 24h: -3.09% | Trend: Bearish
 
 Market data and basic technical indicators.
 DYOR. Not financial advice.
