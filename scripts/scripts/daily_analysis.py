@@ -5,7 +5,7 @@ from pathlib import Path
 
 symbols = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT"]
 
-url = "https://api.binance.com/api/v3/ticker/24hr"
+url = "https://data-api.binance.vision/api/v3/ticker/24hr"
 data = json.loads(urllib.request.urlopen(url, timeout=20).read())
 
 pakistan_time = datetime.now(timezone.utc) + timedelta(hours=5)
