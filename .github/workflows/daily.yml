@@ -1,3 +1,4 @@
+
 name: Binance Daily Analysis
 
 on:
@@ -24,6 +25,27 @@ jobs:
       - name: Generate market report
         run: python scripts/scripts/daily_analysis.py
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download Binance Square skill
+        run: |
+          git clone --depth 1 https://github.com/binance/binance-skills-hub.git
+
+      - name: Prepare Write to Earn post
+        run: |
+          test -s reports/square_post.md
+          echo "Post is ready."
+
+      - name: Publish to Binance Square
+        working-directory: binance-skills-hub/skills/binance/square-post
+        env:
+          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
+        run: |
+          node scripts/post-text.mjs --text "$(cat ../../../../reports/square_post.md)"
+
       - name: Save report
         run: |
           git config user.name "github-actions[bot]"
@@ -35,21 +57,4 @@ jobs:
             git commit -m "Update Binance market report"
             git push
           fi
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Download official Binance Square skill
-        run: |
-          git clone --depth 1 https://github.com/binance/binance-skills-hub.git
-
-      - name: Publish to Binance Square
-        working-directory: binance-skills-hub/skills/binance/square-post
-        env:
-          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
-        run: |
-          test -s ../../../../reports/square_post.md
-          node scripts/post-text.mjs --text "$(cat ../../../../reports/square_post.md)"
           
