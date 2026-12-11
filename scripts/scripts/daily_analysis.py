@@ -1,3 +1,4 @@
+
 import json
 import urllib.request
 from datetime import datetime, timezone, timedelta
@@ -69,6 +70,7 @@ def save_altcoin_chart(all_data, output_path):
         prices = all_data[asset]["closes"]
         start = prices[0]
         normalized = [(p / start) * 100 for p in prices]
+
         ax.plot(
             all_data[asset]["times"],
             normalized,
@@ -102,8 +104,10 @@ def save_market_infographic(market, summary, output_path, report_time):
     )
 
     lines = []
+
     for asset in ["BTC", "ETH", "BNB", "SOL", "XRP"]:
         item = market[asset]
+
         lines.append(
             f"{asset:<5}  {price_format(item['price']):>14} USDT"
             f"     24h: {item['change']:+.2f}%"
@@ -127,6 +131,7 @@ def save_market_infographic(market, summary, output_path, report_time):
         0.5, 0.16, f"Overall reading: {summary['overall']}",
         ha="center", fontsize=15
     )
+
     ax.text(
         0.5, 0.07,
         "Educational market data | Not financial advice",
@@ -168,6 +173,7 @@ def main():
 
     market = {}
     chart_data = {}
+
     bullish = 0
     bearish = 0
     sideways = 0
@@ -182,6 +188,7 @@ def main():
 
         closed_candles = candles[:-1]
         closes = [float(c[4]) for c in closed_candles]
+
         times = [
             datetime.fromtimestamp(
                 c[0] / 1000, tz=timezone.utc
@@ -219,11 +226,14 @@ def main():
             ""
         ])
 
-        post.extend([
-            f"${asset}: {price_format(price)} USDT",
-            f"24h change: {change:+.2f}% | 1h trend: {trend}",
-            ""
-        ])
+        # Only BTC and ETH are mentioned in the post text.
+        # All five assets remain in the charts and infographic.
+        if asset in ("BTC", "ETH"):
+            post.extend([
+                f"${asset}: {price_format(price)} USDT",
+                f"24h change: {change:+.2f}% | 1h trend: {trend}",
+                ""
+            ])
 
     if bullish > bearish:
         overall = "Bullish Momentum"
@@ -276,20 +286,26 @@ def main():
     save_price_chart(
         "BTC", chart_data["BTC"], output / "btc_chart.png"
     )
+
     save_price_chart(
         "ETH", chart_data["ETH"], output / "eth_chart.png"
     )
+
     save_altcoin_chart(
         chart_data, output / "altcoins_chart.png"
     )
+
     save_market_infographic(
-        market, summary, output / "market_snapshot.png",
+        market,
+        summary,
+        output / "market_snapshot.png",
         report_time
     )
 
     (output / "daily_analysis.md").write_text(
         "\n".join(report), encoding="utf-8"
     )
+
     (output / "square_post.md").write_text(
         "\n".join(post), encoding="utf-8"
     )
