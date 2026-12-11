@@ -1,4 +1,3 @@
-
 import json
 import urllib.request
 from datetime import datetime, timezone, timedelta
@@ -6,7 +5,10 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
+import matplotlib.patheffects as pe
+from matplotlib.patches import FancyBboxPatch
 
+# Binance public market data only. No account or trading credentials are used.
 SYMBOLS = {
     "BTCUSDT": "BTC",
     "ETHUSDT": "ETH",
@@ -14,14 +16,24 @@ SYMBOLS = {
     "SOLUSDT": "SOL",
     "XRPUSDT": "XRP",
 }
-
 BASE_URL = "https://data-api.binance.vision/api/v3"
+
+# Consistent premium dark theme for Binance Square images.
+BG = "#08111F"
+PANEL = "#111E30"
+PANEL_2 = "#16263B"
+WHITE = "#F4F7FB"
+MUTED = "#9FB0C5"
+GREEN = "#00D6A3"
+RED = "#FF5573"
+BLUE = "#48A7FF"
+GOLD = "#FFC857"
+PURPLE = "#A78BFA"
+GRID = "#26384E"
 
 
 def get_data(url):
-    request = urllib.request.Request(
-        url, headers={"User-Agent": "Mozilla/5.0"}
-    )
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.loads(response.read())
 
@@ -37,122 +49,190 @@ def price_format(value):
 def get_trend(closes):
     sma7 = sum(closes[-7:]) / 7
     sma25 = sum(closes[-25:]) / 25
-
     if closes[-1] > sma7 > sma25:
         return "Bullish"
-    elif closes[-1] < sma7 < sma25:
+    if closes[-1] < sma7 < sma25:
         return "Bearish"
     return "Sideways"
 
 
-def save_price_chart(asset, data, output_path):
+def trend_color(trend):
+    return GREEN if trend == "Bullish" else RED if trend == "Bearish" else GOLD
+
+
+def setup_figure(figsize=(12, 7)):
+    fig = plt.figure(figsize=figsize, facecolor=BG)
+    return fig
+
+
+def add_header(fig, title, subtitle):
+    fig.text(0.07, 0.93, title, color=WHITE, fontsize=23,
+             fontweight="bold", ha="left")
+    fig.text(0.07, 0.885, subtitle, color=MUTED, fontsize=10, ha="left")
+    fig.text(0.93, 0.93, "BINANCE MARKET INSIGHT", color=GOLD,
+             fontsize=9, fontweight="bold", ha="right")
+
+
+def add_footer(fig):
+    fig.text(0.07, 0.035, "DATA: BINANCE PUBLIC MARKET API  |  EDUCATIONAL ONLY",
+             color=MUTED, fontsize=8, ha="left")
+    fig.text(0.93, 0.035, "DYOR • NOT FINANCIAL ADVICE",
+             color=MUTED, fontsize=8, ha="right")
+
+
+def style_axis(ax):
+    ax.set_facecolor(PANEL)
+    ax.grid(True, color=GRID, linewidth=0.7, alpha=0.7)
+    ax.tick_params(colors=MUTED, labelsize=9)
+    for spine in ax.spines.values():
+        spine.set_color(GRID)
+    ax.xaxis.label.set_color(MUTED)
+    ax.yaxis.label.set_color(MUTED)
+
+
+def add_metric_card(fig, x, y, w, h, label, value, accent):
+    card = FancyBboxPatch(
+        (x, y), w, h, transform=fig.transFigure,
+        boxstyle="round,pad=0.012,rounding_size=0.018",
+        facecolor=PANEL, edgecolor=GRID, linewidth=1.0
+    )
+    fig.patches.append(card)
+    fig.text(x + 0.025, y + h * 0.68, label.upper(),
+             color=MUTED, fontsize=8, fontweight="bold")
+    fig.text(x + 0.025, y + h * 0.25, value,
+             color=accent, fontsize=14, fontweight="bold")
+
+
+def save_price_chart(asset, data, market, output_path, report_time):
     times = data["times"]
     prices = data["closes"]
+    item = market[asset]
+    accent = GREEN if item["change"] >= 0 else RED
 
-    fig, ax = plt.subplots(figsize=(12, 6))
-    ax.plot(times, prices, linewidth=2, label=f"{asset} price")
-    ax.set_title(f"{asset} - Hourly Price Chart", fontsize=17)
-    ax.set_xlabel("Pakistan market report | Hourly candles")
+    fig = setup_figure((12, 7))
+    add_header(fig, f"{asset}  |  PRICE ACTION", f"Hourly trend • {report_time}")
+
+    add_metric_card(fig, 0.07, 0.75, 0.25, 0.095,
+                    "Last price", f"${price_format(item['price'])}", WHITE)
+    add_metric_card(fig, 0.375, 0.75, 0.25, 0.095,
+                    "24h change", f"{item['change']:+.2f}%",
+                    accent)
+    add_metric_card(fig, 0.68, 0.75, 0.25, 0.095,
+                    "1h trend", item["trend"], trend_color(item["trend"]))
+
+    ax = fig.add_axes([0.08, 0.16, 0.84, 0.52])
+    style_axis(ax)
+    ax.plot(times, prices, color=accent, linewidth=2.8,
+            path_effects=[pe.Stroke(linewidth=5, foreground=accent, alpha=0.15),
+                          pe.Normal()])
+    ax.fill_between(times, prices, min(prices), color=accent, alpha=0.10)
+    ax.scatter(times[-1], prices[-1], s=55, color=GOLD,
+               edgecolor=WHITE, linewidth=0.8, zorder=5)
+    ax.annotate(f"  {price_format(prices[-1])}",
+                (times[-1], prices[-1]), color=WHITE,
+                fontsize=10, fontweight="bold", va="center")
     ax.set_ylabel("Price (USDT)")
-    ax.grid(True, alpha=0.3)
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
-    fig.autofmt_xdate()
-    ax.legend()
-    fig.tight_layout()
-    fig.savefig(output_path, dpi=180)
+    ax.set_xlim(times[0], times[-1])
+    fig.autofmt_xdate(rotation=0)
+    add_footer(fig)
+    fig.savefig(output_path, dpi=220, facecolor=BG)
     plt.close(fig)
 
 
-def save_altcoin_chart(all_data, output_path):
-    fig, ax = plt.subplots(figsize=(12, 6))
+def save_altcoin_chart(all_data, market, output_path, report_time):
+    assets = ["BNB", "SOL", "XRP"]
+    colors = {"BNB": GOLD, "SOL": PURPLE, "XRP": BLUE}
+    fig = setup_figure((12, 7))
+    add_header(fig, "ALTCOIN WATCHLIST", f"Relative performance • {report_time}")
 
-    for asset in ["BNB", "SOL", "XRP"]:
+    ax = fig.add_axes([0.09, 0.25, 0.82, 0.52])
+    style_axis(ax)
+
+    for asset in assets:
         prices = all_data[asset]["closes"]
-        start = prices[0]
-        normalized = [(p / start) * 100 for p in prices]
+        normalized = [(p / prices[0] - 1) * 100 for p in prices]
+        ax.plot(all_data[asset]["times"], normalized,
+                color=colors[asset], linewidth=2.7, label=asset)
+        ax.scatter(all_data[asset]["times"][-1], normalized[-1],
+                   color=colors[asset], s=35, zorder=5)
 
-        ax.plot(
-            all_data[asset]["times"],
-            normalized,
-            linewidth=2,
-            label=asset
-        )
-
-    ax.axhline(100, linewidth=1, linestyle="--")
-    ax.set_title("BNB, SOL & XRP - Relative Price Movement", fontsize=16)
-    ax.set_xlabel("Time (hourly candles)")
-    ax.set_ylabel("Indexed price (start = 100)")
-    ax.grid(True, alpha=0.3)
-    ax.legend()
-    fig.autofmt_xdate()
-    fig.tight_layout()
-    fig.savefig(output_path, dpi=180)
+    ax.axhline(0, color=MUTED, linewidth=1, linestyle="--", alpha=0.7)
+    ax.set_ylabel("Change from first candle (%)")
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax.legend(loc="upper left", frameon=False, labelcolor=WHITE, ncol=3)
+    fig.text(0.10, 0.15,
+             "BNB  " + f"{market['BNB']['change']:+.2f}%  •  "
+             "SOL  " + f"{market['SOL']['change']:+.2f}%  •  "
+             "XRP  " + f"{market['XRP']['change']:+.2f}%",
+             color=WHITE, fontsize=11, fontweight="bold")
+    add_footer(fig)
+    fig.savefig(output_path, dpi=220, facecolor=BG)
     plt.close(fig)
 
 
 def save_market_infographic(market, summary, output_path, report_time):
-    fig, ax = plt.subplots(figsize=(12, 8))
-    ax.axis("off")
+    fig = setup_figure((12, 8))
+    add_header(fig, "CRYPTO MARKET PULSE", f"5-asset snapshot • {report_time}")
 
-    ax.text(
-        0.5, 0.94, "CRYPTO MARKET SNAPSHOT",
-        ha="center", fontsize=23, fontweight="bold"
-    )
-    ax.text(
-        0.5, 0.88, report_time,
-        ha="center", fontsize=12
-    )
-
-    lines = []
-
-    for asset in ["BTC", "ETH", "BNB", "SOL", "XRP"]:
+    # Five compact asset cards in a readable two-column dashboard.
+    positions = [
+        (0.07, 0.63), (0.53, 0.63),
+        (0.07, 0.43), (0.53, 0.43),
+        (0.07, 0.23)
+    ]
+    for (asset, (x, y)) in zip(["BTC", "ETH", "BNB", "SOL", "XRP"], positions):
         item = market[asset]
-
-        lines.append(
-            f"{asset:<5}  {price_format(item['price']):>14} USDT"
-            f"     24h: {item['change']:+.2f}%"
-            f"     Trend: {item['trend']}"
+        accent = trend_color(item["trend"])
+        card = FancyBboxPatch(
+            (x, y), 0.40, 0.145, transform=fig.transFigure,
+            boxstyle="round,pad=0.012,rounding_size=0.018",
+            facecolor=PANEL, edgecolor=GRID, linewidth=1.0
         )
+        fig.patches.append(card)
+        fig.text(x + 0.025, y + 0.095, asset,
+                 color=WHITE, fontsize=16, fontweight="bold")
+        fig.text(x + 0.025, y + 0.045,
+                 f"${price_format(item['price'])} USDT",
+                 color=MUTED, fontsize=10)
+        fig.text(x + 0.36, y + 0.095, f"{item['change']:+.2f}%",
+                 color=GREEN if item["change"] >= 0 else RED,
+                 fontsize=13, fontweight="bold", ha="right")
+        fig.text(x + 0.36, y + 0.045, item["trend"].upper(),
+                 color=accent, fontsize=9, fontweight="bold", ha="right")
 
-    ax.text(
-        0.08, 0.73, "\n\n".join(lines),
-        va="top", fontsize=14, family="monospace"
+    # Market breadth summary panel.
+    x, y = 0.53, 0.23
+    card = FancyBboxPatch(
+        (x, y), 0.40, 0.145, transform=fig.transFigure,
+        boxstyle="round,pad=0.012,rounding_size=0.018",
+        facecolor=PANEL_2, edgecolor=GOLD, linewidth=1.1
     )
+    fig.patches.append(card)
+    fig.text(x + 0.025, y + 0.105, "MARKET BREADTH",
+             color=GOLD, fontsize=10, fontweight="bold")
+    fig.text(x + 0.025, y + 0.060,
+             f"▲ {summary['bullish']} Bullish    "
+             f"▼ {summary['bearish']} Bearish",
+             color=WHITE, fontsize=10, fontweight="bold")
+    fig.text(x + 0.025, y + 0.025,
+             f"Sideways: {summary['sideways']}  |  {summary['overall']}",
+             color=MUTED, fontsize=9)
 
-    ax.text(
-        0.5, 0.25,
-        f"Bullish: {summary['bullish']}    "
-        f"Bearish: {summary['bearish']}    "
-        f"Sideways: {summary['sideways']}",
-        ha="center", fontsize=16, fontweight="bold"
-    )
-
-    ax.text(
-        0.5, 0.16, f"Overall reading: {summary['overall']}",
-        ha="center", fontsize=15
-    )
-
-    ax.text(
-        0.5, 0.07,
-        "Educational market data | Not financial advice",
-        ha="center", fontsize=10
-    )
-
-    fig.tight_layout()
-    fig.savefig(output_path, dpi=180, bbox_inches="tight")
+    fig.text(0.50, 0.12,
+             "A snapshot of recent market conditions — not a prediction.",
+             color=MUTED, fontsize=10, ha="center")
+    add_footer(fig)
+    fig.savefig(output_path, dpi=220, facecolor=BG)
     plt.close(fig)
 
 
 def main():
-    pakistan_time = (
-        datetime.now(timezone.utc) + timedelta(hours=5)
-    )
-    report_time = pakistan_time.strftime("%d %B %Y, %H:%M PKT")
+    pakistan_time = datetime.now(timezone.utc) + timedelta(hours=5)
+    report_time = pakistan_time.strftime("%d %b %Y • %H:%M PKT")
 
     ticker_data = get_data(f"{BASE_URL}/ticker/24hr")
-    ticker_map = {
-        item["symbol"]: item for item in ticker_data
-    }
+    ticker_map = {item["symbol"]: item for item in ticker_data}
 
     report = [
         "# Binance Crypto Market Analysis",
@@ -161,55 +241,37 @@ def main():
         "## Market Overview",
         ""
     ]
-
     post = [
-        "📊 BINANCE CRYPTO MARKET ANALYSIS",
-        f"📅 {report_time}",
+        "🚨 CRYPTO MARKET PULSE | BINANCE",
+        f"🗓 {report_time}",
         "",
-        "Here is a data-driven snapshot of five major crypto assets.",
-        "Review the attached hourly charts and market infographic.",
+        "Five-asset market check: BTC, ETH, BNB, SOL and XRP.",
+        "Swipe through the charts for hourly price action and market breadth.",
         ""
     ]
 
     market = {}
     chart_data = {}
-
-    bullish = 0
-    bearish = 0
-    sideways = 0
+    bullish = bearish = sideways = 0
 
     for symbol, asset in SYMBOLS.items():
         coin = ticker_map[symbol]
-
         candles = get_data(
-            f"{BASE_URL}/klines?symbol={symbol}"
-            "&interval=1h&limit=26"
+            f"{BASE_URL}/klines?symbol={symbol}&interval=1h&limit=26"
         )
-
         closed_candles = candles[:-1]
         closes = [float(c[4]) for c in closed_candles]
-
         times = [
-            datetime.fromtimestamp(
-                c[0] / 1000, tz=timezone.utc
-            ) + timedelta(hours=5)
+            datetime.fromtimestamp(c[0] / 1000, tz=timezone.utc)
+            + timedelta(hours=5)
             for c in closed_candles
         ]
 
         trend = get_trend(closes)
         price = float(coin["lastPrice"])
         change = float(coin["priceChangePercent"])
-
-        market[asset] = {
-            "price": price,
-            "change": change,
-            "trend": trend
-        }
-
-        chart_data[asset] = {
-            "times": times,
-            "closes": closes
-        }
+        market[asset] = {"price": price, "change": change, "trend": trend}
+        chart_data[asset] = {"times": times, "closes": closes}
 
         if trend == "Bullish":
             bullish += 1
@@ -226,8 +288,8 @@ def main():
             ""
         ])
 
-        # Only BTC and ETH are mentioned in the post text.
-        # All five assets remain in the charts and infographic.
+        # Keep only BTC and ETH cashtags in the post body to respect
+        # the previously tested Binance Square pair-count limit.
         if asset in ("BTC", "ETH"):
             post.extend([
                 f"${asset}: {price_format(price)} USDT",
@@ -264,53 +326,39 @@ def main():
     ])
 
     post.extend([
-        "📈 MARKET SUMMARY",
-        f"Bullish: {bullish} | Bearish: {bearish} | "
-        f"Sideways: {sideways}",
+        "📊 MARKET BREADTH",
+        f"🟢 Bullish: {bullish} | 🔴 Bearish: {bearish} | 🟡 Sideways: {sideways}",
         f"Overall reading: {overall}",
         "",
-        "Charts use recent closed 1-hour candles. "
-        "Past price movement does not predict future results.",
+        "The charts use recent closed 1-hour candles. Short-term trends can change quickly.",
         "",
-        "💬 What is your view of the market?",
-        "Share your analysis in the comments.",
+        "💬 Which asset looks strongest to you right now — BTC, ETH or an altcoin?",
+        "Share your view and the reason behind it below. 👇",
         "",
-        "DYOR. Educational content only, not financial advice.",
+        "Always DYOR. Educational content only, not financial advice.",
         "",
-        "#Binance #Crypto #Bitcoin #MarketAnalysis"
+        "#Binance #Crypto #Bitcoin #Ethereum #MarketAnalysis"
     ])
 
     output = Path("reports")
     output.mkdir(exist_ok=True)
 
-    save_price_chart(
-        "BTC", chart_data["BTC"], output / "btc_chart.png"
-    )
-
-    save_price_chart(
-        "ETH", chart_data["ETH"], output / "eth_chart.png"
-    )
-
-    save_altcoin_chart(
-        chart_data, output / "altcoins_chart.png"
-    )
-
-    save_market_infographic(
-        market,
-        summary,
-        output / "market_snapshot.png",
-        report_time
-    )
+    save_price_chart("BTC", chart_data["BTC"], market,
+                     output / "btc_chart.png", report_time)
+    save_price_chart("ETH", chart_data["ETH"], market,
+                     output / "eth_chart.png", report_time)
+    save_altcoin_chart(chart_data, market,
+                       output / "altcoins_chart.png", report_time)
+    save_market_infographic(market, summary,
+                            output / "market_snapshot.png", report_time)
 
     (output / "daily_analysis.md").write_text(
         "\n".join(report), encoding="utf-8"
     )
-
     (output / "square_post.md").write_text(
         "\n".join(post), encoding="utf-8"
     )
-
-    print("Market report, post text and four images generated.")
+    print("Premium market report, post text and four images generated.")
 
 
 if __name__ == "__main__":
