@@ -1,31 +1,31 @@
 # Binance Crypto Market Analysis
-Date: 15 Dec 2026 • 10:25 PKT
+Date: 15 Dec 2026 • 22:09 PKT
 
 ## Market Overview
 
 ## BTC (BTCUSDT)
-- Current Price: 44,582.37 USDT
-- 24h Change: -5.81%
+- Current Price: 44,999.99 USDT
+- 24h Change: -3.63%
 - 1h Trend: Bearish
 
 ## ETH (ETHUSDT)
-- Current Price: 1,375.40 USDT
-- 24h Change: -6.76%
+- Current Price: 1,387.66 USDT
+- 24h Change: -3.99%
 - 1h Trend: Bearish
 
 ## BNB (BNBUSDT)
-- Current Price: 428.11 USDT
-- 24h Change: -3.96%
+- Current Price: 431.94 USDT
+- 24h Change: -2.80%
 - 1h Trend: Bearish
 
 ## SOL (SOLUSDT)
-- Current Price: 55.170 USDT
-- 24h Change: -4.76%
+- Current Price: 55.530 USDT
+- 24h Change: -2.49%
 - 1h Trend: Bearish
 
 ## XRP (XRPUSDT)
-- Current Price: 0.74040 USDT
-- 24h Change: -5.71%
+- Current Price: 0.74450 USDT
+- 24h Change: -2.85%
 - 1h Trend: Bearish
 
 ## Market Summary
