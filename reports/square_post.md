@@ -1,17 +1,17 @@
 🚨 CRYPTO MARKET PULSE | BINANCE
-🗓 22 Dec 2026 • 09:38 PKT
+🗓 22 Dec 2026 • 21:35 PKT
 
 Five-asset market check: BTC, ETH, BNB, SOL and XRP.
 Swipe through the charts for hourly price action and market breadth.
 
-$BTC: 45,665.10 USDT
-24h change: +0.27% | 1h trend: Sideways
+$BTC: 45,511.83 USDT
+24h change: +0.81% | 1h trend: Bullish
 
-$ETH: 1,495.59 USDT
-24h change: -0.60% | 1h trend: Sideways
+$ETH: 1,474.91 USDT
+24h change: -0.23% | 1h trend: Sideways
 
 📊 MARKET BREADTH
-🟢 Bullish: 1 | 🔴 Bearish: 0 | 🟡 Sideways: 4
+🟢 Bullish: 2 | 🔴 Bearish: 0 | 🟡 Sideways: 3
 Overall reading: Bullish Momentum
 
 The charts use recent closed 1-hour candles. Short-term trends can change quickly.
